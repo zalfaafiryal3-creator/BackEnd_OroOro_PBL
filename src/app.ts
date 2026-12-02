@@ -32,8 +32,9 @@ app.use(requestLogger);
 const isProduction = process.env.NODE_ENV === 'production';
 const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/$/, ''))
   .filter(Boolean);
+const vercelOriginPattern = /^https:\/\/([a-z0-9-]+\.)+vercel\.app$/i;
 
 app.use(
   cors({
@@ -41,15 +42,22 @@ app.use(
       // Tanpa origin = aplikasi mobile / Thunder Client / curl: diizinkan
       if (!origin) return callback(null, true);
 
-      const localhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      const normalizedOrigin = origin.replace(/\/$/, '');
+      const localhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin);
 
-      if (allowedOrigins.includes(origin) || (!isProduction && localhost)) {
+      if (
+        allowedOrigins.includes(normalizedOrigin) ||
+        vercelOriginPattern.test(normalizedOrigin) ||
+        (!isProduction && localhost)
+      ) {
         return callback(null, true);
       }
 
       return callback(null, false);
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   }),
 );
 
@@ -58,7 +66,7 @@ app.use(cookieParser());
 
 // Cek server hidup
 app.get('/', (_req, res) =>
-  res.json({ status: 'ok', app: 'Pasar Oro-Oro Dowo API' }),
+  res.status(200).json({ status: 'ok', message: 'Pasar Oro Oro Dowo API is running' }),
 );
 
 app.use('/api/auth', authRoutes);

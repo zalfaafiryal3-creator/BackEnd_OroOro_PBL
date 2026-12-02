@@ -29,10 +29,12 @@ function createToken(user: { id: number; role: string }): string {
   });
 }
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const cookieOptions = {
   httpOnly: true, // tidak bisa dibaca JavaScript di browser
-  sameSite: 'lax' as const,
-  secure: process.env.NODE_ENV === 'production', // production wajib HTTPS
+  sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax',
+  secure: isProduction, // production wajib HTTPS (wajib untuk SameSite=None)
 };
 
 // Hanya data yang aman dikirim ke frontend (TANPA password)

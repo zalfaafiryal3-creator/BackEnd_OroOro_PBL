@@ -152,13 +152,34 @@ describe('Pengujian backend Pasar Oro-Oro Dowo', () => {
     }
   });
 
-  it('mempertahankan header keamanan dan CORS allowlist', async () => {
+  it('mempertahankan header keamanan, healthcheck root, dan CORS allowlist', async () => {
     const response = await fetch(`${baseUrl}/`, {
       headers: { Origin: 'http://frontend.test' },
     });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('access-control-allow-origin'), 'http://frontend.test');
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(await response.json(), {
+      status: 'ok',
+      message: 'Pasar Oro Oro Dowo API is running',
+    });
+
+    const vercelResponse = await fetch(`${baseUrl}/`, {
+      headers: { Origin: 'https://pasar-admin-preview.vercel.app' },
+    });
+    assert.equal(vercelResponse.status, 200);
+    assert.equal(
+      vercelResponse.headers.get('access-control-allow-origin'),
+      'https://pasar-admin-preview.vercel.app',
+    );
+    assert.equal(vercelResponse.headers.get('access-control-allow-credentials'), 'true');
+
+    const blockedResponse = await fetch(`${baseUrl}/`, {
+      headers: { Origin: 'https://not-allowed.example' },
+    });
+    assert.equal(blockedResponse.status, 200);
+    assert.equal(blockedResponse.headers.get('access-control-allow-origin'), null);
   });
 
   it('memvalidasi register dan selalu memberi role seller', async () => {

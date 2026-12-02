@@ -19,7 +19,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
-const PORT = Number(process.env.PORT) || 4000;
+const PORT = Number(process.env.PORT) || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
   logInfo('server_started', { host: '0.0.0.0', port: PORT });
 });

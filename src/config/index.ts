@@ -4,7 +4,7 @@ export const config = {
   app: {
     env: process.env.NODE_ENV || 'development',
     isProduction: process.env.NODE_ENV === 'production',
-    port: Number(process.env.PORT) || 4000,
+    port: Number(process.env.PORT) || 8080,
     host: '0.0.0.0',
   },
   cors: {
