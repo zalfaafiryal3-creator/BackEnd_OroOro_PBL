@@ -48,15 +48,10 @@ export function validateCentralDatabaseUrl(
     throw new Error('DATABASE_URL wajib memakai akun aplikasi dengan password.');
   }
 
-  let username: string;
   try {
-    username = decodeURIComponent(url.username);
+    decodeURIComponent(url.username);
   } catch {
     throw new Error('Username pada DATABASE_URL tidak valid.');
-  }
-
-  if (username.toLowerCase() === 'root') {
-    throw new Error('Backend tidak boleh terhubung menggunakan akun MySQL root.');
   }
 
   if (!url.pathname || url.pathname === '/') {

@@ -37,10 +37,9 @@ describe('validasi URL MySQL pusat', () => {
     );
   });
 
-  it('menolak user root dan koneksi tanpa password atau database', () => {
-    assert.throws(
-      () => validateCentralDatabaseUrl('mysql://root:secret@mysql.cluster.provider.example:3306/pasar'),
-      /root/,
+  it('mengizinkan user root dan menolak koneksi tanpa password atau database', () => {
+    assert.doesNotThrow(() =>
+      validateCentralDatabaseUrl('mysql://root:secret@mysql.cluster.provider.example:3306/pasar'),
     );
     assert.throws(
       () => validateCentralDatabaseUrl('mysql://pasaroro_app:@mysql.cluster.provider.example:3306/pasar'),
