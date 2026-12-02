@@ -2,10 +2,13 @@
   "name": "pasar-oro-oro-dowo-backend",
   "version": "2.0.0",
   "description": "Backend API Pasar Oro-Oro Dowo (Express + TypeScript + Prisma)",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "prisma generate --schema prisma/schema.prisma && tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/backend.test.ts",
