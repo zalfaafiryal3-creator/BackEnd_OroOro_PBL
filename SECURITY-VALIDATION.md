@@ -174,7 +174,12 @@ npm run typecheck
 npm run build
 ```
 
-`npm test` menggunakan `node:test` dan database SQLite sementara dengan nama direktori unik di bawah `prisma`. Database ini dibersihkan setelah pengujian; test tidak menggunakan `prisma/dev.db` atau database pengguna.
+`npm test` saat ini masih mengatur `DATABASE_URL` ke file SQLite sementara,
+sedangkan `prisma/schema.prisma` menggunakan provider MySQL. Akibatnya perintah
+`prisma db push` gagal pada tahap setup dan tes integrasi belum berjalan. Jangan
+arahkan tes ini ke database pusat. Validasi konfigurasi aman tanpa database dengan
+`npm run test:database-config`; jalankan tes integrasi hanya setelah harness
+menggunakan database MySQL disposable yang terpisah.
 
 ### Endpoint dan perilaku yang diuji
 
@@ -197,9 +202,9 @@ Middleware error juga diuji langsung untuk respons `500` yang aman dan pemetaan 
 
 ### Checklist untuk laporan PBL
 
-- [x] Jalankan `npm test`; seluruh 9 tes integrasi lulus saat dokumentasi ini dibuat.
+- [ ] Perbarui harness integrasi agar menggunakan MySQL disposable sebelum mengklaim tes integrasi lulus.
 - [x] Jalankan `npm run typecheck`.
-- [x] Pastikan pengujian selesai tanpa menyisakan direktori database sementara.
+- [ ] Pastikan tes integrasi yang sudah diperbaiki tidak menyisakan database sementara.
 - [ ] Uji integrasi langsung dengan aplikasi Flutter dan Admin Next.js pada environment pengembangan.
 - [ ] Pastikan origin deployment sudah dicantumkan dengan benar pada `CORS_ORIGIN`.
 - [ ] Uji endpoint yang belum tercakup suite, termasuk `/api/market-reviews`, endpoint profil/logout, rate limit, dan deployment di belakang proxy.

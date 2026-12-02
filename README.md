@@ -1,34 +1,80 @@
 # Backend Pasar Oro-Oro Dowo
 
 ## Menjalankan
+Persyaratan: Node.js 22.13 atau lebih baru dan MySQL 8 atau MariaDB yang
+disediakan oleh provider hosted. Setiap anggota menjalankan backend sendiri,
+tetapi semua `.env` harus menunjuk ke host dan nama database hosted yang sama.
 
-Persyaratan: Node.js 22.13 atau lebih baru dan MySQL 8 atau MariaDB yang sedang
-berjalan. Buat database kosong bernama `pasar_oro_oro_dowo` (misalnya melalui
-phpMyAdmin atau MySQL Workbench), lalu dari folder ini:
+Jika `.env` belum ada, buat salinan lokal:
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Edit `.env`: isi nama pengguna/kata sandi MySQL pada `DATABASE_URL` dan ganti
-`JWT_SECRET` dengan nilai acak yang panjang. Jangan menyalin `.env` ke komputer
-lain atau meng-commit-nya. Jika kata sandi MySQL berisi karakter khusus URL,
-URL-encode karakter tersebut.
+Isi `DATABASE_URL` pada `.env` setiap anggota dengan hostname, database, dan
+kredensial user aplikasi dari provider. Gunakan akun aplikasi non-root dengan
+password yang kuat; URL-encode karakter khusus. Jangan commit atau membagikan
+file `.env`. Gunakan nilai `JWT_SECRET` acak minimal 32 karakter yang sama pada
+semua backend dan bagikan melalui secret manager. Jangan memakai kredensial
+database yang tertanam pada dokumentasi atau Git.
 
-Kemudian jalankan:
+Provider sebaiknya mewajibkan TLS dan membatasi koneksi masuk menggunakan
+allowlist IP atau kontrol jaringan yang tersedia. Pertahankan parameter TLS
+yang diberikan provider di `DATABASE_URL`. Gunakan kredensial runtime terbatas
+pada operasi aplikasi; siapkan kredensial migrasi terpisah untuk satu operator.
+
+Jalankan dari folder backend:
 
 ```powershell
 npm install
 npx prisma generate
-npx prisma migrate deploy
+npm run db:check
 npm run build
 npm start
 ```
 
-Untuk pengembangan, gunakan `npm run dev` setelah migrasi. Buka
-http://localhost:4000; respons `{"status":"ok", ...}` menandakan API menyala.
-Jika database gagal tersambung, pastikan layanan MySQL berjalan, database sudah
-dibuat, dan kredensial pada `.env` benar.
+Untuk development gunakan `npm run dev`. Buka http://localhost:4000; respons
+`{"status":"ok", ...}` menandakan API menyala. `npm run db:check` menguji
+koneksi dengan `SELECT 1` tanpa menulis data.
+
+## Database hosted bersama
+
+Prisma membaca `DATABASE_URL`; semua endpoint menggunakan Prisma client bersama
+di `src/config/database.ts`. Setiap anggota mengarahkan backend lokalnya ke
+database hosted yang sama, sehingga akun, profil, toko, produk, kategori, review,
+dan data lainnya dibaca/ditulis pada sumber yang sama. Kredensial tiap anggota
+boleh berbeda jika provider mengelola akun per pengguna, tetapi host dan schema
+database harus sama.
+
+Pada development, hostname loopback seperti `localhost` hanya diperbolehkan
+untuk database lokal pengembangan. Production menolaknya; gunakan endpoint
+hostname/domain dari provider. Validasi tetap mewajibkan MySQL, database, user
+non-root, dan password pada semua environment.
+
+Admin Next.js pada komputer yang sama dapat memakai
+`NEXT_PUBLIC_API_URL=http://localhost:4000`. Untuk frontend dari origin lain,
+tambahkan origin tersebut ke `CORS_ORIGIN`. Untuk Flutter, set
+`--dart-define=API_BASE_URL=http://<host-backend>:4000`.
+
+### Migrasi database
+
+Jangan jalankan migrasi bersamaan dari semua laptop. Sebelum migrasi, operator
+yang ditunjuk harus memastikan backup tersedia, meninjau file SQL, lalu memakai
+kredensial migrasi dan menjalankan `npm run db:migrate` satu kali. Script ini
+memeriksa koneksi terlebih dahulu. User aplikasi runtime tidak perlu hak DDL.
+Jangan menjalankan `prisma migrate dev` terhadap database hosted bersama.
+
+Migration profil menambahkan kolom `phone` dan `status` bila belum ada, dengan
+nilai default yang mempertahankan kompatibilitas data lama. Migration SQL dibuat
+aman untuk schema yang mungkin sudah memiliki salah satu kolom tersebut dari
+perubahan sebelumnya. Jangan menghapus database lokal atau menggabungkan data
+salinan laptop secara otomatis; backup dan rekonsiliasi data lama harus
+dilakukan terpisah sebelum database hosted dijadikan satu-satunya sumber.
+
+Untuk menguji lintas backend, gunakan staging atau data uji yang disetujui:
+daftarkan akun melalui backend A, login melalui B, ubah profil di A dan baca
+melalui B, lalu uji data produk dari kedua backend. Jangan lakukan pengujian
+tulis pada produksi tanpa persetujuan pemilik.
 
 ## Endpoint
 | Method | URL | Fungsi |
@@ -66,10 +112,11 @@ dibuat, dan kredensial pada `.env` benar.
 Panduan security, validasi form, error handling, logging, contoh respons, dan checklist PBL ada di [SECURITY-VALIDATION.md](./SECURITY-VALIDATION.md).
 
 Jalankan `npm test` untuk tes backend dan `npm run typecheck` untuk memeriksa tipe TypeScript.
+`npm run test:database-config` menguji validasi URL pusat tanpa mengakses database.
 
-Bookmark memakai tabel `Bookmark` dengan unique constraint per pasangan pengguna/produk. Terapkan migrasi baru dengan `npx prisma migrate deploy`.
+Bookmark memakai tabel `Bookmark` dengan unique constraint per pasangan pengguna/produk. Terapkan migrasi yang tersedia dengan `npm run db:migrate` dari satu operator.
 
-Promo admin dan aplikasi mobile memakai tabel `Promotion` yang sama. Ulasan pasar dan toko disimpan pada tabel `Review` (foto di `ReviewPhoto`) di MySQL, sehingga tetap ada setelah server dimulai ulang. Terapkan migrasi yang tersedia dengan `npx prisma migrate deploy`.
+Promo admin dan aplikasi mobile memakai tabel `Promotion` yang sama. Ulasan pasar dan toko disimpan pada tabel `Review` (foto di `ReviewPhoto`) di MySQL, sehingga tetap ada setelah server dimulai ulang. Terapkan migrasi yang tersedia dengan `npm run db:migrate` dari satu operator.
 
 Skema produk saat ini belum menyimpan rating/ulasan produk, jumlah penjualan, atau stok. Karena itu API mengirim `rating: null`, `reviewCount: 0`, `salesCount: null`, dan `availabilityStatus: "catalog_listed"` untuk produk yang masih tercantum pada toko publik. Rekomendasi produk memakai rating dan volume ulasan toko pemilik secara eksplisit sebagai fallback; jika belum ada ulasan toko publik, daftar rekomendasi berlabel dikembalikan kosong. `newest` menggunakan ID produk menurun karena produk belum memiliki `createdAt`.
 

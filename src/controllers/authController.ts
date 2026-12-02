@@ -13,7 +13,14 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 // tidak membedakan "email tidak ada" dan "password salah".
 const DUMMY_HASH = hashSync('password-palsu', 10);
 
-type UserRow = { id: number; name: string; email: string; role: string; phone?: string; status?: string };
+type UserRow = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  phone?: string;
+  status?: string;
+};
 
 function createToken(user: { id: number; role: string }): string {
   return sign({ id: user.id, role: user.role }, process.env.JWT_SECRET as string, {
@@ -160,7 +167,7 @@ export async function updateMe(req: Request, res: Response, next: NextFunction) 
 
     const name = cleanString(body.name);
     const email = cleanString(body.email).toLowerCase();
-    const phone = typeof body.phone === 'string' ? cleanString(body.phone) : undefined;
+    const phone = body.phone;
 
     if (typeof body.name !== 'string' || !isValidName(name)) {
       errors.push('Nama harus 2 sampai 60 karakter.');
@@ -168,7 +175,9 @@ export async function updateMe(req: Request, res: Response, next: NextFunction) 
     if (typeof body.email !== 'string' || !isValidEmail(email)) {
       errors.push('Format email tidak valid.');
     }
-    if (phone !== undefined && phone.length > 30) {
+    if (phone !== undefined && (
+      typeof phone !== 'string' || cleanString(phone).length > 30
+    )) {
       errors.push('Nomor telepon maksimal 30 karakter.');
     }
     if (errors.length > 0) {
@@ -180,7 +189,7 @@ export async function updateMe(req: Request, res: Response, next: NextFunction) 
       data: {
         name,
         email,
-        ...(phone !== undefined ? { phone } : {}),
+        ...(typeof phone === 'string' ? { phone: cleanString(phone) } : {}),
       },
       select: { id: true, name: true, email: true, role: true, phone: true, status: true },
     });

@@ -1,9 +1,21 @@
 import 'dotenv/config'; // harus paling atas: membaca file .env
 import { app } from './app';
+import { validateCentralDatabaseUrl } from './config/databaseUrl';
 import { logError, logInfo } from './lib/logger';
 
-if (!process.env.JWT_SECRET) {
-  logError('server_start_failed', { reason: 'JWT_SECRET belum dikonfigurasi.' });
+try {
+  validateCentralDatabaseUrl();
+} catch (error) {
+  logError('server_start_failed', {
+    reason: error instanceof Error ? error.message : 'DATABASE_URL tidak valid.',
+  });
+  process.exit(1);
+}
+
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  logError('server_start_failed', {
+    reason: 'JWT_SECRET wajib berupa secret yang sama dan minimal 32 karakter di semua backend.',
+  });
   process.exit(1);
 }
 
